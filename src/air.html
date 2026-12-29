@@ -1,0 +1,28 @@
+<aside class="glass" id="profile" hidden>
+  <div class="spread">
+    <b class="title">Follow the air</b>
+    <div class="row">
+      <button
+        id="airInfo"
+        title="How cooling works"
+        aria-label="How cooling works"
+        data-icon="info"
+      ></button
+      ><button id="airClose" title="Close graph" aria-label="Close graph" data-icon="x"></button>
+    </div>
+  </div>
+  <div class="spread" id="airLegend">
+    <span>Air <b id="airTemp"></b></span><b id="airP" title="Pressure at this height"></b
+    ><span>Dew point <b id="airDew"></b></span>
+  </div>
+  <svg id="plot" viewBox="0 0 344 168" role="img"></svg>
+  <div id="airControls" class="row">
+    <button id="ascend"></button
+    ><input id="liftZ" type="range" min="0" step="1" aria-label="Height above ground" /><output
+      id="airZ"
+    ></output>
+  </div>
+  <button id="meet"></button>
+  <p id="airText"></p>
+</aside>
+<div id="baseLine" hidden></div>

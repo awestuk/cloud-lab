@@ -1,0 +1,367 @@
+#atitle button {
+  border: 1px solid #95bdcf50;
+  background: #3b50626b;
+  color: #d4ebf5;
+  font-size: 12px;
+  gap: 6px;
+  letter-spacing: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  height: 29px;
+  margin: -4px 0;
+}
+#atitle button:hover,
+#atitle button[aria-pressed='true'] {
+  color: var(--mint);
+  border-color: #92eedcaa;
+  background: #2a4b51;
+}
+#atitle #follow {
+  margin-left: 10px;
+}
+#profile {
+  position: absolute;
+  left: var(--pad);
+  bottom: clamp(20px, 3.9vh, 44px);
+  width: clamp(350px, 30vw, 425px);
+  border-radius: 20px;
+  padding: 16px 20px;
+  z-index: 1;
+}
+#profile button {
+  min-width: 30px;
+  min-height: 28px;
+}
+#airLegend {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffb679;
+}
+#airLegend span:last-child {
+  color: #79d9ff;
+}
+#plot {
+  width: 100%;
+  height: clamp(142px, 21vh, 195px);
+  font: 500 11.8px Inter;
+  margin-top: 6px;
+}
+#airControls {
+  gap: 9px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#ascend {
+  border-radius: 50%;
+  background: #ffffff1a;
+  color: var(--mint);
+  height: 30px;
+}
+#liftZ {
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+  accent-color: var(--mint);
+}
+#airZ {
+  min-width: 65px;
+  text-align: right;
+}
+#meet {
+  color: var(--mint);
+  font-size: 14px;
+  font-weight: 620;
+  margin-top: 6px;
+}
+#meet:hover {
+  text-decoration: underline;
+}
+#airText {
+  font-size: 13px;
+  min-height: 4.35em;
+  line-height: 1.45;
+}
+#baseLine {
+  position: absolute;
+  right: var(--pad);
+  padding: 6px 11px;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  background: #0b233ce3;
+  font-size: 13px;
+  color: #e2fffc;
+  border: 1px solid #ffffff52;
+  pointer-events: none;
+}
+#baseLine:before,
+#baseLine:after {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 23vw;
+  border-top: 2px dashed #eaffff;
+  filter: drop-shadow(0 1px 2px #123);
+}
+#baseLine:after {
+  width: 9px;
+  height: 9px;
+  border: 2px solid white;
+  top: calc(50% - 6px);
+  right: calc(100% + 23vw);
+  border-radius: 100%;
+  background: #2aa991;
+}
+@media (max-width: 1110px) {
+  #atitle small {
+    display: none;
+  }
+  #profile {
+    width: 344px;
+  }
+}
+@media (max-height: 795px) and (min-width: 761px) {
+  #profile {
+    padding: 10px 16px;
+    bottom: 12px;
+  }
+  #airLegend {
+    margin-top: 3px;
+  }
+  #plot {
+    height: clamp(123px, calc(100svh - 550px), 155px);
+    margin-top: 1px;
+  }
+  #airText {
+    font-size: 12px;
+  }
+  #meet {
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  #atitle #follow {
+    margin-left: auto;
+  }
+  #atitle button {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  #profile {
+    position: relative;
+    width: auto;
+    bottom: auto;
+    left: auto;
+    border: none;
+    box-shadow: none;
+    background: none;
+    padding: 10px 17px;
+  }
+  #plot {
+    height: 145px;
+  }
+  #airText {
+    min-height: 0;
+  }
+  #baseLine {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  #atitle {
+    gap: 5px;
+  }
+  #atitle button svg {
+    display: none;
+  }
+}
+dialog.volumetric {
+  width: min(94vw, 1070px);
+  max-height: 94svh;
+}
+.volumetric #body {
+  padding: 0;
+}
+.volumetric #dialoghead {
+  padding: 14px 21px;
+}
+#viewport {
+  height: clamp(230px, 55svh, 590px);
+  position: relative;
+  background: #6093b9;
+}
+#vc {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+#vc:active {
+  cursor: grabbing;
+}
+#vcWait {
+  position: absolute;
+  inset: 0;
+  background: #17314d90;
+  display: grid;
+  place-items: center;
+}
+.vtools {
+  display: flex;
+  gap: 7px;
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+}
+.vtools button {
+  border-radius: 10px;
+  height: 37px;
+  width: 37px;
+  font-size: 22px;
+  background: #102b44ab;
+  backdrop-filter: blur(12px);
+  border: 1px solid #ffffff33;
+}
+.vtools button[aria-pressed='true'] {
+  background: #97f5e2;
+  color: #143547;
+}
+#volumeControls {
+  padding: 16px 21px 20px;
+}
+#volumeControls .spread {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#volumeControls select,
+#homeView {
+  color: #eff8ff;
+  background: #2e4658;
+  border: 1px solid #577083;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+#volumeControls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+#density {
+  accent-color: var(--mint);
+  width: clamp(100px, 20vw, 260px);
+}
+#vExplain {
+  margin: 14px 0 6px;
+}
+#volumeControls small {
+  font-size: 12px;
+  color: #b0c7d8;
+}
+@media (max-width: 760px) {
+  #viewport {
+    height: clamp(195px, 44svh, 420px);
+  }
+  #volumeControls {
+    padding: 12px;
+  }
+  #volumeControls label {
+    order: 3;
+    width: 100%;
+  }
+  #density {
+    flex: 1;
+  }
+  #volumeControls select,
+  #homeView {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #homeView {
+    margin-left: auto;
+  }
+  #vExplain {
+    font-size: 13px;
+  }
+}
+#airP {
+  color: #f8b9df;
+}
+#airLegend {
+  font-size: clamp(11px, 0.94vw, 13px);
+}
+#boxpressure output {
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+}
+@media (max-width: 1120px) {
+  #boxpressure output {
+    font-size: 16px;
+  }
+  .label {
+    font-size: 11px;
+  }
+  .dial {
+    --size: min(8.85vw, 98px);
+  }
+}
+@media (max-width: 930px) {
+  #boxpressure output {
+    font-size: 14px;
+  }
+  .dial output {
+    font-size: 16px;
+  }
+  #boxheat .label {
+    line-height: 1.1;
+  }
+  .dial {
+    --size: 8.75vw;
+  }
+  #dials {
+    align-items: start;
+    padding-top: 17px;
+  }
+  .label {
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 760px) {
+  .dial {
+    --size: min(12.9vw, 95px);
+  }
+}
+@media (max-width: 560px) {
+  .dial {
+    --size: min(19.5vw, 94px);
+  }
+  .label {
+    font-size: 12px;
+  }
+  .dial:nth-child(5) {
+    grid-column: 2 / span 2;
+  }
+  .label svg {
+    display: none;
+  }
+  #boxheat .label {
+    max-width: 80px;
+  }
+  #boxpressure output {
+    font-size: 15px;
+  }
+}
+@media (max-width: 375px) {
+  .label {
+    font-size: 11px;
+  }
+  #airLegend {
+    font-size: 10.5px;
+  }
+  #boxpressure output {
+    font-size: 14px;
+  }
+}

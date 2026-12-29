@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Cloud Lab · A weather simulator</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(data:font/woff2;base64,FONTDATA) format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-family: Inter, system-ui, sans-serif;
+        color: white;
+        --mint: #81f3db;
+        --pad: clamp(23px, 3vw, 60px);
+        --border: rgba(220, 238, 255, 0.16);
+        --panel: #14202d;
+        --gray: #acbfcd;
+        --desk: clamp(228px, 29vh, 302px);
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #111d29;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        padding: 0;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          box-shadow 0.2s,
+          transform 0.15s;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      :focus-visible {
+        outline: 3px solid #85e9fd;
+        outline-offset: 3px;
+      }
+      svg {
+        display: inline-block;
+        flex-shrink: 0;
+        vertical-align: middle;
+      }
+      button:hover {
+        color: var(--mint);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        position: relative;
+        height: max(438px, calc(100svh - var(--desk)));
+        overflow: hidden;
+        isolation: isolate;
+        background: #4b9cd9;
+      }
+      #sky,
+      main:after {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+      }
+      main:after {
+        content: '';
+        pointer-events: none;
+        background: linear-gradient(180deg, #0c284738, transparent 21%, transparent 82%, #0a1b2b36);
+        z-index: -1;
+      }
+      header,
+      nav,
+      .brand,
+      .group,
+      .row,
+      .title,
+      .readings,
+      .spread {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        padding: 24px var(--pad);
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: clamp(24px, 2.05vw, 36px);
+        font-weight: 670;
+        letter-spacing: -1.2px;
+        gap: 11px;
+        text-shadow: 0 2px 12px #193a5a28;
+      }
+      .brand svg {
+        width: 46px;
+        height: 42px;
+      }
+      nav {
+        gap: 12px;
+      }
+      nav button,
+      .group {
+        border-radius: 12px;
+        height: 44px;
+        font-size: 14px;
+        letter-spacing: -0.2px;
+        font-weight: 580;
+      }
+      .glass {
+        background: linear-gradient(120deg, #13283eeb, #122337d9);
+        border: 1px solid #ffffff38;
+        box-shadow:
+          0 6px 26px #001e3b21,
+          inset 0 1px #ffffff0a;
+        backdrop-filter: blur(17px);
+      }
+      nav .glass {
+        background: #112b484f;
+        box-shadow: 0 3px 8px #0024490b;
+      }
+      nav > .glass {
+        padding: 0 16px;
+      }
+      nav > .glass:hover,
+      nav .group button:hover {
+        background: #112d4766;
+        color: white;
+      }
+      #flow[aria-pressed='true'] {
+        color: #032d3b;
+        background: #99f4e1;
+      }
+      .group button {
+        width: 47px;
+        height: 100%;
+      }
+      .group i,
+      .readings i {
+        width: 1px;
+        height: 20px;
+        background: #fff4;
+      }
+      #book {
+        background: #f7fbff;
+        color: #152c41;
+        padding: 0 17px;
+        box-shadow: 0 3px 12px #152c4122;
+      }
+      #book:hover {
+        background: #c8fff5;
+      }
+      #notes {
+        position: absolute;
+        bottom: clamp(20px, 3.9vh, 44px);
+        left: var(--pad);
+        padding: 20px 22px 0;
+        border-radius: 20px;
+        width: clamp(350px, 29.5vw, 435px);
+        overflow: hidden;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.58px;
+        color: var(--mint);
+        gap: 9px;
+        display: flex;
+        align-items: center;
+      }
+      .dot {
+        background: currentColor;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 4px #85edd61a,
+          0 0 10px #97ffe53d;
+        margin: 0 3px;
+      }
+      #more {
+        color: #c7d8e4;
+      }
+      #more:hover {
+        color: white;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        letter-spacing: -1px;
+        font-size: clamp(26px, 2.13vw, 35px);
+        font-weight: 620;
+        line-height: 1.22;
+        margin: 9px 0 8px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.55;
+        color: #e3edf5;
+        text-wrap: pretty;
+      }
+      #desc {
+        font-size: clamp(14px, 1.04vw, 16px);
+      }
+      #suggest {
+        border-top: 1px solid var(--border);
+        margin-top: 17px;
+        min-height: 53px;
+        width: 100%;
+        justify-content: start;
+        color: var(--mint);
+        font-weight: 590;
+        font-size: 14px;
+        text-align: left;
+        letter-spacing: -0.12px;
+      }
+      #suggest:hover {
+        color: #fff;
+      }
+      #suggest svg:last-child {
+        margin-left: auto;
+      }
+      #goal {
+        margin-top: 10px;
+        color: #a6f9eb;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #station {
+        position: absolute;
+        bottom: clamp(20px, 3.9vh, 44px);
+        right: var(--pad);
+        border-radius: 16px;
+        background: #0f2236cf;
+      }
+      .readings {
+        padding: 14px 19px;
+        gap: clamp(12px, 1.42vw, 30px);
+        text-align: left;
+        justify-content: space-between;
+        width: 100%;
+        color: white;
+      }
+      .readings span {
+        display: grid;
+        gap: 5px;
+        white-space: nowrap;
+        font-size: 16px;
+        line-height: 1.2;
+        font-weight: 610;
+        font-variant-numeric: tabular-nums;
+      }
+      .readings small {
+        font-size: 12px;
+        color: #cbdae6;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 490;
+      }
+      .readings i {
+        height: 32px;
+        background: var(--border);
+      }
+      .readings > svg {
+        color: #c6d6e6;
+      }
+      #station.open .readings > svg {
+        transform: rotate(180deg);
+      }
+      #chart {
+        padding: 15px 18px 0;
+      }
+      #chart .spread {
+        font-size: 13px;
+        font-weight: 570;
+      }
+      #chart canvas {
+        display: block;
+        width: 100%;
+        height: 68px;
+        margin: 7px 0;
+      }
+      #chart p {
+        font-size: 12px;
+        max-width: 340px;
+        color: #c5d6e4;
+      }
+      #marker {
+        position: absolute;
+        bottom: 11%;
+        font-size: 10px;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+      }
+      #marker b {
+        display: block;
+        padding: 5px 8px;
+        background: #14273acf;
+        border-radius: 5px;
+      }
+      #marker:after {
+        content: '';
+        display: block;
+        margin: auto;
+        width: 2px;
+        background: white;
+        height: 20px;
+      }
+      footer {
+        height: var(--desk);
+        display: grid;
+        grid-template-columns: 1fr clamp(264px, 22vw, 370px);
+        padding: clamp(19px, 2.8vh, 35px) var(--pad);
+        gap: 2.35vw;
+        position: relative;
+        background: linear-gradient(177deg, #233343 0%, #192837 35%, #111c28 100%);
+        border-top: 1px solid #72828c;
+        box-shadow:
+          0 -6px 20px #05132625,
+          inset 0 2px 2px #e9ffff0a;
+      }
+      .title {
+        gap: 9px;
+        color: #eff6fb;
+        font-weight: 630;
+        font-size: 16px;
+        letter-spacing: -0.35px;
+      }
+      .title > svg {
+        color: #adc1d3;
+      }
+      .title small {
+        font-size: 12px;
+        color: #98aebe;
+        font-weight: 455;
+        letter-spacing: 0;
+        margin-left: auto;
+      }
+      #dials {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        margin: 0 -1.1vw;
+        align-items: center;
+        height: calc(100% - 21px);
+        padding-top: 1.15vh;
+      }
+      .dial {
+        text-align: center;
+        position: relative;
+        user-select: none;
+        --size: clamp(91px, min(8.3vw, 13.6vh), 148px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        justify-content: center;
+      }
+      .control {
+        width: var(--size);
+        height: var(--size);
+        position: relative;
+        cursor: ns-resize;
+        touch-action: none;
+        border-radius: 50%;
+        margin-bottom: -4px;
+      }
+      .control > svg {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+      }
+      .knob {
+        width: 66%;
+        height: 66%;
+        position: absolute;
+        top: 17%;
+        left: 17%;
+        border-radius: 100%;
+        background: linear-gradient(155deg, #7b90a3 0%, #415567 20%, #283949 55%, #121f2b 94%);
+        box-shadow:
+          0 4px 5px #020d18,
+          0 6px 10px #091525a8,
+          0 0 0 1px #040d1a,
+          inset 0 1px 1px #d6e9ff8a,
+          inset 0 -1px 2px #020a12;
+      }
+      .knob:before {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+        inset: 6%;
+        background: linear-gradient(165deg, #516578, #344655 55%, #283a4b);
+        box-shadow:
+          0 1px 2px #0a1520,
+          inset 0 0.8px 1px #99a9b8,
+          inset 0 -2px 4px #183041;
+      }
+      .knob b {
+        position: absolute;
+        inset: 0;
+        border-radius: 100%;
+      }
+      .knob b:after {
+        content: '';
+        position: absolute;
+        top: 6%;
+        left: 47.25%;
+        height: 26%;
+        width: 5.5%;
+        background: var(--tone);
+        border-radius: 2px;
+        box-shadow:
+          0 0 6px color-mix(in srgb, var(--tone), transparent 52%),
+          0 1px 1px #09121c;
+      }
+      .dial output {
+        font-weight: 610;
+        font-size: clamp(18px, 1.48vw, 25px);
+        color: var(--tone);
+        letter-spacing: -0.6px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .dial output small {
+        font-size: 0.8em;
+        letter-spacing: -0.3px;
+        font-weight: 550;
+      }
+      .label {
+        font-size: clamp(12px, 1vw, 16px);
+        color: #dce6ee;
+        font-weight: 490;
+        gap: 6px;
+        letter-spacing: -0.25px;
+        margin-top: 3px;
+      }
+      .label svg {
+        color: #9db3c5;
+      }
+      .dial.target .control,
+      .control:hover {
+        box-shadow: 0 0 20px #adf4ec30;
+        background: #ffffff09;
+      }
+      .dial.target .control {
+        outline: 2px dashed var(--mint);
+        outline-offset: 2px;
+      }
+      #world {
+        border-left: 1px solid var(--border);
+        padding-left: 2.3vw;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      #world .title {
+        margin-bottom: 5px;
+      }
+      .env {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-radius: 12px;
+        overflow: hidden;
+        min-height: 0;
+        border: 1px solid #526374;
+        background: linear-gradient(130deg, #344657, #26394a);
+        box-shadow:
+          0 2px 4px #08131c55,
+          inset 0 1px #ffffff0e;
+      }
+      .env:has(button:hover) {
+        border-color: #b3cde1;
+      }
+      .env.target {
+        box-shadow: 0 0 0 2px var(--mint);
+      }
+      .env button {
+        width: 100%;
+        padding: 0 14px;
+        flex: 1;
+        justify-content: start;
+        font-weight: 550;
+        font-size: 14px;
+        gap: 10px;
+        letter-spacing: -0.27px;
+      }
+      .env button svg {
+        color: #bdd4e2;
+      }
+      .env.on {
+        background: linear-gradient(130deg, #284957, #1f3b49);
+        border-color: #659c9e;
+      }
+      .env.on button svg {
+        color: var(--mint);
+      }
+      .switch {
+        width: 34px;
+        height: 20px;
+        border-radius: 20px;
+        background: #142333;
+        box-shadow:
+          inset 0 1px 3px #0a131c,
+          0 1px 1px #ffffff20;
+        margin-left: auto;
+        position: relative;
+      }
+      .switch:after {
+        content: '';
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        background: #c2d4e0;
+        transition: 0.2s;
+      }
+      .on .switch {
+        background: var(--mint);
+      }
+      .on .switch:after {
+        left: 17px;
+        background: #16423f;
+      }
+      #range {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 14px 8px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      #range input {
+        width: 65%;
+        height: 11px;
+        accent-color: var(--mint);
+        margin: 0;
+      }
+      #range output {
+        margin-left: auto;
+      }
+      dialog {
+        width: min(858px, 94vw);
+        border-radius: 23px;
+        background: linear-gradient(135deg, #233847, #142435);
+        color: #fff;
+        border: 1px solid #516371;
+        box-shadow: 0 16px 80px #07142266;
+        padding: 0;
+        max-height: 89svh;
+      }
+      dialog::backdrop {
+        background: #08182c80;
+        backdrop-filter: blur(6px);
+      }
+      #dialoghead {
+        padding: 22px 26px 15px;
+        background: #1e3140;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        border-bottom: 1px solid var(--border);
+      }
+      h2 {
+        font-size: 24px;
+        letter-spacing: -0.65px;
+      }
+      .close {
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        background: #ffffff12;
+      }
+      #body {
+        padding: 20px 26px 25px;
+      }
+      #gallery {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 13px;
+      }
+      .article {
+        border-radius: 13px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        background: #0b1c2c70;
+      }
+      .thumb {
+        height: 94px;
+        position: relative;
+        background: linear-gradient(180deg, #3679b1, #bce1f7);
+        overflow: hidden;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        position: relative;
+        z-index: 1;
+      }
+      .thumb i {
+        font-size: 11px;
+        position: absolute;
+        top: 9px;
+        right: 9px;
+        padding: 4px 7px;
+        border-radius: 8px;
+        color: var(--mint);
+        background: #102a3ee3;
+        font-style: normal;
+        z-index: 2;
+      }
+      .article h3 {
+        font-size: 17px;
+        letter-spacing: -0.45px;
+        margin: 13px 13px 3px;
+      }
+      .article p {
+        font-size: 13px;
+        color: #c2d7e7;
+        padding: 0 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin: 12px;
+      }
+      .actions button,
+      .primary {
+        padding: 10px 13px;
+        color: white;
+        background: #ffffff14;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 590;
+      }
+      .actions button:first-child,
+      .primary {
+        color: #103a3b;
+        background: var(--mint);
+      }
+      .actions button:hover,
+      .primary:hover {
+        color: #163739;
+        background: #fff;
+      }
+      #body h3:not(.article h3) {
+        margin: 18px 0 8px;
+      }
+      #body p + p {
+        margin-top: 12px;
+      }
+      #body a,
+      .textlink {
+        color: var(--mint);
+        font-size: 14px;
+      }
+      #details {
+        width: min(500px, 90vw);
+      }
+      @media (min-width: 1600px) {
+        .env button {
+          font-size: 16px;
+        }
+        .readings span {
+          font-size: 18px;
+        }
+        .readings small {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 1120px) {
+        :root {
+          --pad: 23px;
+        }
+        footer {
+          grid-template-columns: 1fr 216px;
+          gap: 18px;
+        }
+        #world {
+          padding-left: 18px;
+        }
+        .env button {
+          padding: 0 10px;
+          gap: 7px;
+          font-size: 13px;
+        }
+        .env button svg {
+          width: 22px;
+        }
+        .label svg {
+          display: none;
+        }
+        .readings {
+          gap: 12px;
+          padding: 13px;
+        }
+        .readings span {
+          font-size: 14px;
+        }
+        .readings small {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 930px) {
+        .dial {
+          --size: clamp(68px, 9.1vw, 85px);
+        }
+        .label {
+          font-size: 11px;
+        }
+        .env button svg {
+          display: none;
+        }
+        footer {
+          grid-template-columns: 1fr 179px;
+          padding-top: 20px;
+          padding-bottom: 20px;
+        }
+        :root {
+          --desk: 201px;
+          --pad: 17px;
+        }
+        #notes {
+          width: 324px;
+          padding: 16px 17px 0;
+        }
+        .readings small svg {
+          display: none;
+        }
+        .readings {
+          gap: 9px;
+        }
+        .title {
+          font-size: 14px;
+        }
+        .title small {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 760px) {
+        :root {
+          --pad: 15px;
+        }
+        header {
+          padding: 13px var(--pad);
+        }
+        .brand {
+          font-size: 21px;
+          gap: 6px;
+          letter-spacing: -1px;
+        }
+        .brand svg {
+          width: 33px;
+        }
+        nav {
+          gap: 6px;
+        }
+        nav button,
+        .group {
+          height: 36px;
+          border-radius: 10px;
+          font-size: 12px;
+          gap: 5px;
+        }
+        .group button {
+          width: 33px;
+        }
+        nav > .glass,
+        #book {
+          padding: 0 10px;
+        }
+        nav svg {
+          width: 17px;
+        }
+        main {
+          height: auto;
+          min-height: 0;
+          overflow: visible;
+          padding-top: clamp(244px, 38svh, 370px);
+          background: #192a3a;
+        }
+        header {
+          position: absolute;
+          top: 0;
+          width: 100%;
+        }
+        #sky,
+        main:after {
+          height: calc(clamp(244px, 38svh, 370px) + 51px);
+        }
+        #marker {
+          top: calc(clamp(244px, 38svh, 370px) - 45px);
+          bottom: auto;
+        }
+        #station,
+        #notes {
+          position: relative;
+          inset: auto;
+          width: auto;
+          margin: 0 var(--pad);
+          border-radius: 14px;
+          backdrop-filter: none;
+        }
+        #station {
+          display: flex;
+          flex-direction: column-reverse;
+          background: #112435e8;
+        }
+        .readings {
+          padding: 10px 13px;
+          gap: 6px;
+        }
+        .readings span {
+          font-size: 13px;
+          gap: 3px;
+        }
+        .readings small {
+          font-size: 10.5px;
+        }
+        #chart {
+          padding: 5px 15px 12px;
+        }
+        #notes {
+          padding: 15px 2px 0;
+          border: none;
+          box-shadow: none;
+          background: none;
+        }
+        .tag {
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 22px;
+          margin: 4px 0;
+        }
+        #desc,
+        #goal {
+          font-size: 13px;
+          line-height: 1.42;
+        }
+        #suggest {
+          min-height: 39px;
+          font-size: 13px;
+          margin-top: 9px;
+        }
+        footer {
+          height: auto;
+          display: block;
+          padding: 14px var(--pad) 20px;
+        }
+        #dials {
+          height: auto;
+          padding: 12px 0 0;
+          margin: 0 -6px;
+        }
+        .dial {
+          --size: min(12.9vw, 97px);
+        }
+        .dial output {
+          font-size: 17px;
+        }
+        .label {
+          font-size: 11px;
+        }
+        #world {
+          border: 0;
+          padding: 0;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          margin-top: 20px;
+          gap: 9px;
+        }
+        #world .title {
+          grid-column: span 2;
+          margin: 0;
+        }
+        .env {
+          min-height: 58px;
+        }
+        .env button {
+          min-height: 39px;
+        }
+        .env button svg {
+          display: inline;
+          width: 19px;
+        }
+        #gallery {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .article h3 {
+          font-size: 14px;
+          margin: 10px 8px 3px;
+        }
+        .article p {
+          padding: 0 8px;
+          font-size: 12px;
+        }
+        .actions {
+          gap: 5px;
+          margin: 8px;
+        }
+        .actions button {
+          font-size: 12px;
+          padding: 8px;
+        }
+        #dialoghead,
+        #body {
+          padding: 15px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+      }
+      @media (max-width: 560px) {
+        #flow span {
+          display: none;
+        }
+        #dials {
+          grid-template-columns: repeat(8, minmax(0, 1fr));
+          row-gap: 15px;
+        }
+        .dial {
+          grid-column: span 2;
+          --size: clamp(62px, 19vw, 90px);
+        }
+        .label {
+          font-size: 12px;
+          margin-top: 1px;
+        }
+        .label svg {
+          display: block;
+          width: 14px;
+        }
+        .env button {
+          font-size: 12px;
+          padding: 0 8px;
+          gap: 5px;
+        }
+        #world {
+          margin-top: 15px;
+        }
+      }
+      @media (max-width: 400px) {
+        .env button svg {
+          display: none;
+        }
+        #book {
+          padding: 0 8px;
+        }
+        .brand {
+          font-size: 19px;
+        }
+        .brand svg {
+          width: 29px;
+        }
+        .readings span {
+          font-size: 12px;
+        }
+        .readings {
+          padding: 10px;
+        }
+        .label svg {
+          display: none;
+        }
+        #gallery {
+          grid-template-columns: 1fr;
+        }
+        .thumb {
+          height: 114px;
+        }
+      }
+      @media (max-width: 359px) {
+        #book span {
+          display: none;
+        }
+        .title small {
+          font-size: 10px;
+        }
+        .switch {
+          width: 28px;
+        }
+        .on .switch:after {
+          left: 11px;
+        }
+      }
+
+      nav .group {
+        padding: 0;
+      }
+      .brand,
+      #book {
+        white-space: nowrap;
+      }
+      .readings span b {
+        font-weight: 620;
+      }
+      #uk,
+      .uk {
+        font-size: 12px;
+        color: #c6dbeb;
+        font-weight: 520;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.3;
+        letter-spacing: 0;
+      }
+      #uk {
+        margin: 12px 0 0;
+        color: #cfe4f4;
+      }
+      #uk:hover,
+      .uk:hover {
+        color: var(--mint);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #uk svg,
+      .uk svg {
+        color: #a5ceed;
+      }
+      .uk {
+        margin: 8px 12px 1px;
+      }
+      #suggest {
+        margin-top: 13px;
+      }
+      .thumb img {
+        object-fit: cover;
+      }
+      #light[aria-pressed='true'] {
+        background: #ffe2bd;
+        color: #583342;
+      }
+      @media (max-width: 930px) {
+        #light span {
+          display: none;
+        }
+        .readings {
+          gap: 8px;
+        }
+        #notes {
+          bottom: 18px;
+        }
+        #station {
+          bottom: 18px;
+        }
+      }
+      @media (max-width: 760px) {
+        #notes,
+        #station {
+          bottom: auto;
+        }
+        #uk {
+          margin-top: 7px;
+          font-size: 11px;
+        }
+        #suggest {
+          margin-top: 8px;
+        }
+        .uk {
+          font-size: 11px;
+          margin-left: 8px;
+          margin-right: 5px;
+        }
+      }
+      @media (max-width: 435px) {
+        #book span {
+          display: none;
+        }
+        nav > .glass,
+        #book {
+          padding: 0 9px;
+        }
+      }
+      @media (max-width: 360px) {
+        nav {
+          gap: 3px;
+        }
+        .group button {
+          width: 29px;
+        }
+        nav > .glass,
+        #book {
+          padding: 0 6px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+      }
+      @media (min-width: 761px) and (max-height: 745px) {
+        #notes {
+          padding-top: 14px;
+          bottom: 17px;
+        }
+        #notes p {
+          font-size: 13px;
+        }
+        #kind {
+          font-size: 25px;
+          margin: 6px 0;
+        }
+        #suggest {
+          min-height: 44px;
+        }
+        #station {
+          bottom: 17px;
+        }
+      }
+      /*EXTRA*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="sky" role="img" aria-label="Clouds over a river valley"></canvas>
+      <header>
+        <div class="brand"><span data-icon="cloud"></span>Cloud Lab</div>
+        <nav>
+          <div class="glass group">
+            <button id="play" title="Pause sky" aria-label="Pause sky"></button><i></i
+            ><button id="reset" title="Reset weather" aria-label="Reset weather" data-icon="reset"></button>
+          </div>
+          <button
+            class="glass"
+            id="light"
+            title="Sunset lighting"
+            aria-label="Sunset lighting"
+            aria-pressed="false"
+          >
+            <span>Sunset</span>
+          </button>
+          <button
+            class="glass"
+            id="flow"
+            aria-pressed="false"
+            title="Show airflow"
+            aria-label="Show airflow"
+          >
+            <span>Airflow</span>
+          </button>
+          <button id="book" aria-label="Field guide"><span>Field guide</span></button>
+        </nav>
+      </header>
+      <div id="marker" hidden><b>Station</b></div>
+      <section id="station" class="glass">
+        <div id="chart" hidden>
+          <div class="spread"><b>Valley station</b><span id="gauge"></span></div>
+          <canvas id="graph" width="760" height="136"></canvas>
+          <p>Last 30 seconds · Accelerated time</p>
+          <p id="rainnote"></p>
+        </div>
+        <button
+          class="readings"
+          id="read"
+          aria-expanded="false"
+          aria-label="Show station rain gauge and history"
+        >
+          <span><small id="dewt"></small><b id="dew"></b></span><i></i>
+          <span><small id="baset"></small><b id="base"></b></span><i></i>
+          <span><small id="prect"></small><b id="prec"></b></span>
+        </button>
+      </section>
+      <article class="glass" id="notes">
+        <div class="spread">
+          <div class="tag" id="status"></div>
+          <button id="more"></button>
+        </div>
+        <div aria-live="polite">
+          <h1 id="kind"></h1>
+          <p id="desc"></p>
+          <button id="uk"></button>
+          <p id="goal" hidden></p>
+        </div>
+        <button id="suggest"></button>
+      </article>
+      <!--AIR-->
+    </main>
+    <footer>
+      <section>
+        <div class="title" id="atitle">
+          Atmosphere<button id="follow" aria-pressed="false" aria-controls="profile">Follow the air</button
+          ><button id="volume" aria-haspopup="dialog">3D view</button
+          ><small>Drag or scroll to adjust</small>
+        </div>
+        <div id="dials"></div>
+      </section>
+      <section id="world">
+        <div class="title" id="wtitle">Environment</div>
+        <div class="env" id="mountEnv">
+          <button id="ridge" role="switch" aria-checked="false">Mountains<i class="switch"></i></button>
+          <div id="range" hidden>
+            <input
+              aria-label="Mountain height"
+              type="range"
+              id="height"
+              min="200"
+              max="3200"
+              step="100"
+            /><output id="alt"></output>
+          </div>
+        </div>
+        <div class="env" id="frontEnv">
+          <button id="front" role="switch" aria-checked="false">Weather front<i class="switch"></i></button>
+        </div>
+      </section>
+    </footer>
+    <dialog id="modal" aria-labelledby="heading">
+      <div id="dialoghead" class="spread">
+        <h2 id="heading"></h2>
+        <button class="close" aria-label="Close" data-icon="x"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <script>
+      const assets = IMAGES;
+      /*CODE*/
+    </script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "cloud-lab",
+  "private": true,
+  "description": "An offline cloud simulator and interactive weather field guide",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node scripts/build.cjs && node --test tests/model.test.cjs",
+    "render": "node scripts/generate.cjs"
+  }
+}
