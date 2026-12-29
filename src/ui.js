@@ -234,8 +234,7 @@ function set(k, v) {
   let d = v - s[k];
   if (!d) return;
   if (k === 'temp') {
-    let a = (x) => (17.62 * x) / (243.12 + x);
-    s.rh = clamp(Math.round(s.rh * Math.exp(a(s.temp) - a(v))), 10, 100);
+    s.rh = humidityAfterTemperature(s.temp, s.rh, v);
   }
   s[k] = v;
   refresh(k, d);
@@ -315,7 +314,9 @@ function updateNotes() {
             ' to ' +
             target +
             fields[step][4];
-    $(step === 'front' ? 'frontEnv' : step === 'ridge' ? 'mountEnv' : 'box' + step).classList.add('target');
+    $(step === 'front' ? 'frontEnv' : step === 'ridge' ? 'mountEnv' : 'box' + step).classList.add(
+      'target',
+    );
     $('goal').textContent = text;
     let reasons = {
       ridge: target
@@ -385,9 +386,10 @@ function refresh(k, d) {
       p = (s[key] - lo) / (hi - lo);
     el.querySelector('.glow').setAttribute('stroke-dasharray', p * 100 + ' 100');
     el.querySelector('.knob b').style.transform = 'rotate(' + (-135 + 270 * p) + 'deg)';
-    el.querySelector('output').innerHTML = s[key] + '<small>' + u + '</small>';
-    el.firstChild.setAttribute('aria-valuenow', s[key]);
-    el.firstChild.setAttribute('aria-valuetext', s[key] + u);
+    const value = key === 'rh' && s.rh < 100 ? Math.min(99.9, Math.round(s.rh * 10) / 10) : s[key];
+    el.querySelector('output').innerHTML = value + '<small>' + u + '</small>';
+    el.firstChild.setAttribute('aria-valuenow', value);
+    el.firstChild.setAttribute('aria-valuetext', value + u);
   }
   $('alt').textContent = fmt(s.ridge);
   $('height').value = s.ridge;
@@ -413,7 +415,7 @@ function reading() {
   $('rainnote').textContent = w.local
     ? 'Watch the peaks and dry spells as each shower passes.'
     : w.id === 'virga'
-      ? 'Precipitation evaporates aloft. None reaches the gauge.'
+      ? 'Falling rain or ice turns to vapour. None reaches the gauge.'
       : w.rate
         ? 'A broad layer keeps feeding the gauge.'
         : 'No precipitation is reaching the ground.';
@@ -544,7 +546,7 @@ function details() {
 function science() {
   modal(
     'About Cloud Lab',
-    '<p>This is a teaching model. Temperature and relative humidity give an estimated dew point using the Magnus formula. The pressure dial sets the valley reading in hPa. We estimate pressure aloft with a standard temperature gradient, then use that pressure to estimate the cooling rate inside cloud. The estimated condensation height is 125 metres for each degree Celsius between temperature and dew point. Changing temperature holds vapour pressure roughly constant, within the humidity dial’s limits.</p><h3>What is simplified?</h3><p>Heating and stability are relative scales. They set a notional lifting height. We compare that with the condensation height and use rules for wind, terrain, fronts and shear to draw one dominant formation. A mountain lens uses a separate wave height. Real clouds can coexist and depend on the full atmospheric profile.</p><p>Sunset changes the lighting while keeping the weather fixed. Blue light scatters out of the long path through the air, leaving reds and oranges. Clouds in shadow stay cooler in colour. Time, height and motion are illustrative. Shower cells repeat and evolve even in calm air. Rates are examples in water equivalent. Precipitation becomes snow here at 0 °C, though real snow depends on temperatures all the way down. This is not a forecast.</p><h3>Further reading</h3><p>' +
+    '<p>This is a teaching model. Temperature and relative humidity give an estimated dew point using the Magnus formula. The pressure dial sets the valley reading in hPa. We estimate pressure aloft with a standard temperature gradient, then use that pressure to estimate the cooling rate inside cloud. The estimated condensation height is 125 metres for each degree Celsius between temperature and dew point. Changing temperature holds vapour pressure roughly constant, within the humidity dial’s limits.</p><h3>What is simplified?</h3><p>Heating and stability are relative scales. The percentage settings are experiment controls, not measured probabilities. They set a notional lifting height. We compare that with the condensation height and use rules for wind, terrain, fronts and shear to draw one dominant formation. A mountain lens uses a separate wave height. Real clouds can coexist and depend on the full atmospheric profile.</p><p>Sunset changes the lighting while keeping the weather fixed. Blue light scatters out of the long path through the air, leaving reds and oranges. Clouds in shadow stay cooler in colour. Time, height and motion are illustrative. Shower cells repeat and evolve even in calm air. Showers come from convective clouds and can be light or heavy. Steady rain usually falls from layers. Rates are examples in water equivalent. Surface humidity alone cannot diagnose virga. Precipitation becomes snow here at 0 °C, though real snow depends on temperatures all the way down. This is not a forecast.</p><h3>Further reading</h3><p>' +
       [
         [
           'https://weather.metoffice.gov.uk/learn-about/weather/how-weather-works/high-and-low-pressure',
@@ -618,7 +620,9 @@ function library() {
   );
   document.querySelectorAll('[data-uk]').forEach((b) => (b.onclick = () => spotting(b.dataset.uk)));
   document.querySelectorAll('[data-guide]').forEach((b) => (b.onclick = () => start(b.dataset.guide)));
-  document.querySelectorAll('[data-load]').forEach((b) => (b.onclick = () => start(b.dataset.load, true)));
+  document
+    .querySelectorAll('[data-load]')
+    .forEach((b) => (b.onclick = () => start(b.dataset.load, true)));
 }
 $('book').onclick = library;
 window.addEventListener('resize', () => {

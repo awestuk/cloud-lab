@@ -42,15 +42,13 @@ function plotAir() {
   if (!tracing) return;
   const base = w.lcl,
     wet = w.id !== 'clear',
-    limit = wet
-      ? s.front
+    limit = !wet
+      ? w.lift
+      : s.front && w.lcl <= w.broad
         ? w.broad
         : ['lens', 'cap'].includes(w.id)
           ? w.hill
-          : w.thermal
-      : s.front
-        ? w.broad
-        : w.lift;
+          : w.thermal;
   ceiling = Math.min(limit, base + Math.max(500, Math.min(1500, base * 0.8)));
   if (w.id === 'fog') ceiling = 0;
   const span = Math.max(500, ceiling, base * 1.2);
@@ -201,9 +199,9 @@ function tracePosition() {
       'The air is already saturated at ground level. Warm it slightly to raise the condensation level.';
   else if (w.id === 'lens')
     desc =
-      'This pocket first condenses on the slope at ' +
+      'Valley air can first condense on the slope at ' +
       fmt(w.lcl) +
-      '. The separate lenses form higher up, at wave crests.';
+      '. A different layer can form the lenses higher up as it rises over wave crests.';
   else if (sat)
     desc =
       altitude === w.lcl

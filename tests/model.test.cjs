@@ -40,3 +40,19 @@ test('Rain, virga, snow and dry lee waves remain distinct', () => {
   assert.equal(dry.waves, true);
   assert.equal(dry.id, 'clear');
 });
+test('Small temperature steps preserve dew point until saturation or a dial limit', () => {
+  run(`s={...defaults};
+ for(let n=0;n<15;n++)s.rh=humidityAfterTemperature(s.temp,s.rh,++s.temp)`);
+  const split = run('weather(s)');
+  assert.ok(Math.abs(split.dew - run('weather(defaults).dew')) < 1e-8);
+  assert.equal(run('humidityAfterTemperature(20,70,0)'), 100);
+});
+test('A dry front cannot suppress a thermal that already reached saturation', () => {
+  const r = run('weather({...defaults,temp:32,rh:12,front:1,heat:100,stable:0})');
+  assert.ok(r.lcl > r.broad && r.lift > r.lcl);
+  assert.notEqual(r.id, 'clear');
+  run(`for (let h=10;h<=100;h+=2)for(let e=0;e<=100;e+=10)for(let b of [0,40,80])for(let f of [0,1]){
+ const v=weather({...defaults,rh:h,heat:e,stable:b,front:f})
+ if((v.id==='clear')!==(v.lift<v.lcl))throw Error(JSON.stringify(v))
+ }`);
+});

@@ -33,7 +33,7 @@ const knobs = [
     '°C',
     '#ffad73',
     'therm',
-    'Air temperature near the ground. Cooling the air raises relative humidity until water starts to condense. Warming it opens up a gap between temperature and dew point.',
+    'Here the temperature dial keeps vapour pressure fixed until humidity reaches 10% or 100%. Cooling raises relative humidity. In Updraft, the ground humidity dial stays fixed instead.',
   ],
   [
     'rh',
@@ -99,12 +99,19 @@ const knobs = [
 const fields = Object.fromEntries(knobs.map((k) => [k[0], k]));
 fields.ridge = ['ridge', 'Mountain height', 0, 3200, ' m', '#74ebd5'];
 fields.front = ['front', 'Weather front'];
+// Keep full precision across dial steps so the dew point does not drift.
+function humidityAfterTemperature(t, rh, next) {
+  const lnSat = (x) => (17.62 * x) / (243.12 + x);
+  return clamp(rh * Math.exp(lnSat(t) - lnSat(next)), 10, 100);
+}
 function weather(a) {
   let { temp: t, rh: h, heat: e, stable: b, wind: v, shear: q, ridge: r, front: f } = a;
   let g = Math.log(h / 100) + (17.62 * t) / (243.12 + t),
     dew = (243.12 * g) / (17.62 - g),
     base = Math.round((125 * (t - dew)) / 10) * 10;
-  let thermal = Math.round(e * (14 + 42 * (1 - b / 100)) + Math.max(0, e - 64) * Math.max(0, 53 - b) * 1.8);
+  let thermal = Math.round(
+    e * (14 + 42 * (1 - b / 100)) + Math.max(0, e - 64) * Math.max(0, 53 - b) * 1.8,
+  );
   let hill = v < 5 ? 0 : Math.round(r * clamp(v / 10)),
     broad = f ? 3300 : 0,
     lift = Math.max(thermal, hill, broad),
@@ -114,9 +121,8 @@ function weather(a) {
   let lcl = base,
     id = 'clear',
     rate = 0;
-  if (f) {
-    if (base > broad) id = 'clear';
-    else if (h >= 70) {
+  if (f && base <= broad) {
+    if (h >= 70) {
       id = 'steady';
       rate = 1.2 + (h - 70) * 0.19;
     } else id = 'layer';
@@ -136,6 +142,7 @@ function weather(a) {
     }
   } else if (depth >= 0) id = b >= 65 && base < 2000 ? 'layer' : 'cu';
   else if (hill >= base && r && v >= 5) id = 'cap';
+  // Follow the mechanism that actually reached saturation.
   if (id === 'fog') base = 0;
   if (id === 'lens') base = Math.max(base, r + 350);
   if (id === 'layer' && h >= 93) {
@@ -192,14 +199,14 @@ const guideData = {
   layer: [
     'Stratus',
     'Low cloud',
-    'Stable air limits upward growth. Moisture spreads out into a low blanket. Turn humidity above 92% to see tiny drops fall as drizzle.',
+    'Stable air limits upward growth. Moisture spreads out into a low blanket. Try 93% in this example to see drizzle. Real drizzle depends on how droplets grow in the cloud.',
     { heat: 32, rh: 86, stable: 78 },
     'wave',
   ],
   fog: [
     'Valley fog',
     'At ground level',
-    'The air is saturated right here on the ground. With little wind or heating to mix it away, a cloud can sit in the valley. Warm the air to clear it.',
+    'The air is saturated right here on the ground. With little wind or heating to mix it away, a cloud can sit in the valley. Warm the air to lower its relative humidity and help the fog clear.',
     { heat: 10, wind: 5, rh: 100, stable: 86 },
     'cu',
   ],
@@ -213,7 +220,7 @@ const guideData = {
   lens: [
     'Lenticular clouds',
     'Mountain lee waves',
-    'Stable air bounces in lee waves beyond the ridge. It cools as it rises and droplets form at each crest. They evaporate on descent, leaving gaps between the stationary lenses.',
+    'Stable air oscillates downwind of the ridge. It cools as it rises and droplets form at each crest. They evaporate on descent, leaving gaps between the stationary lenses.',
     { ridge: 2000, stable: 78, wind: 48, heat: 32, rh: 66 },
     'wave',
   ],
@@ -227,7 +234,7 @@ const guideData = {
   virga: [
     'Virga',
     'Vanishing rain',
-    'A tall cloud is dropping precipitation into dry air below. Watch the streaks fade as the drops evaporate before reaching the ground. The gauge stays dry.',
+    'A tall cloud is dropping precipitation into dry air below. Watch the streaks fade as drops evaporate or ice turns directly to vapour before reaching the ground. The gauge stays dry.',
     { rh: 43, stable: 23, heat: 88, wind: 21 },
     'shower',
   ],
@@ -252,11 +259,11 @@ function purpose(k) {
   if (w.waves && k === 'clear')
     return 'The air still ripples beyond the ridge, but the crests are too dry to see. Switch on Airflow, then add moisture to reveal the hidden waves.';
   if (k === 'layer' && s.front)
-    return 'A front is lifting a broad layer of air. It is moist enough to make a sheet of cloud. Raise humidity to 70% for steady precipitation.';
+    return 'In this example a front is lifting a broad layer of air. It is moist enough to make a sheet of cloud. Try 70% for steady precipitation here. The real threshold depends on the whole layer.';
   if (w.snow && w.rate)
     return w.local
-      ? 'Deep convection produces showers. In this cold air the ice crystals stay frozen all the way down. Watch for gaps between bursts of snow.'
-      : 'The cloud layer is cold enough for ice crystals. With the surface at or below freezing, snow can reach the ground without melting.';
+      ? 'Snow showers are shown here. In nature a warm layer on the way down can melt snow, even with freezing air at the surface.'
+      : 'This example shows snow at 0°C and below. Snow can reach warmer ground, and a warm layer aloft can melt it before it arrives.';
   if (k === 'layer' && w.rate)
     return 'A shallow, saturated layer covers the valley. Little droplets merge into drops large enough to fall slowly as drizzle.';
   if (k === 'cu' && w.base > 2000)
@@ -287,6 +294,8 @@ function explain(k, delta) {
       Math.round(pressureAt(1000)) +
       ' hPa at 1 km. Try Follow the air. With temperature and humidity fixed, the estimated cloud base stays put.'
     );
+  if (k === 'temp' && u && s.rh === 10)
+    return 'The humidity dial has reached its lower limit. More warming now adds vapour to keep relative humidity at 10%.';
   if (k === 'temp')
     return u
       ? 'Warmer air needs more vapour to reach saturation. Relative humidity falls, so condensation needs more lift.'
@@ -296,7 +305,9 @@ function explain(k, delta) {
   if (k === 'rh')
     return s.rh === 100
       ? 'The air is saturated at ground level. Turn down ground heating and wind for a bank of fog.'
-      : (u ? 'More vapour raises the dew point. Less cooling is needed' : 'Drier air needs more cooling') +
+      : (u
+          ? 'More vapour raises the dew point. Less cooling is needed'
+          : 'Drier air needs more cooling') +
           ', so rising air now reaches saturation at about ' +
           fmt(w.lcl) +
           '.';
