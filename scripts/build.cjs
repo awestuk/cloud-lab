@@ -7,13 +7,13 @@ const encode = (name) => fs.readFileSync(name).toString('base64');
 const volumes = Object.fromEntries(
   [0, 2, 3, 4, 5, 6, 7].map((n) => [n, encode('assets/volumes/' + n + '.raw.gz')]),
 );
-const images = Array.from(
-  { length: 9 },
-  (_, i) => 'data:image/png;base64,' + encode('assets/clouds/' + i + '.png'),
+const images = Object.fromEntries(
+  [4, 6, 7, 8].map((n) => [n, 'data:image/png;base64,' + encode('assets/clouds/' + n + '.png')]),
 );
-const code = ['model', 'valley', 'scene', 'air', 'ui', 'volume']
+const code = ['model', 'valley', 'skyVolumes', 'scene', 'air', 'ui', 'volume']
   .map((k) => read('src/' + k + '.js'))
   .join('\n')
+  .replace('SKYIMAGES', () => JSON.stringify(require('./sky-assets.cjs')))
   .replace('VOLUMES', () => JSON.stringify(volumes))
   .replace('SHADER', () => JSON.stringify(read('src/gpu.glsl')));
 new Function(code);

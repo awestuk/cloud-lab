@@ -358,3 +358,12 @@ function explain(k, delta) {
             : 'Raise the peaks or add moisture to reach saturation.');
   return purpose(w.id);
 }
+
+// The depth dial drives a sequence of actual density fields. Only a storm
+// reaches the spreading crown at the end of the sequence.
+function growthTarget(state) {
+  if (state.id === 'storm') return 360;
+  if (state.id === 'cu') return clamp(18 + state.depth * 0.127, 18, 246);
+  if (state.local || state.id === 'virga') return clamp(246 + (state.depth - 2100) * 0.052, 246, 324);
+  return 0;
+}

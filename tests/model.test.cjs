@@ -56,3 +56,34 @@ test('A dry front cannot suppress a thermal that already reached saturation', ()
  if((v.id==='clear')!==(v.lift<v.lcl))throw Error(JSON.stringify(v))
  }`);
 });
+
+test('Heating grows a fair-weather volume and only storms can spread out at the top', () => {
+  const at = (name) => run("growthTarget(weather(preset('" + name + "')))");
+  assert.equal(at('clear'), 0);
+  assert.ok(0 < at('cu') && at('cu') < at('shower'));
+  assert.ok(at('virga') <= 324 && at('shower') <= 324);
+  assert.equal(at('storm'), 360);
+  assert.ok(run('growthTarget(weather({...defaults,heat:60})) > growthTarget(weather(defaults))'));
+});
+test('All volume stages are embedded and interpolate continuously through the final frame', () => {
+  const series = require('../scripts/sky-assets.cjs');
+  const pair = new Function(
+    'const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));' +
+      fs.readFileSync('src/skyVolumes.js', 'utf8').split('const skyVolumes')[0] +
+      ';return volumePair',
+  )();
+  const page = fs.readFileSync('index.html', 'utf8');
+  assert.equal(page.match(/data:image\/webp;base64,/g).length, 83);
+  for (const frames of Object.values(series)) {
+    const names = frames.map(([h]) => [h, h]);
+    for (let n = 0; n <= 361; n += 0.5) {
+      const { a, b, mix } = pair(names, n);
+      assert.ok(mix >= 0 && mix <= 1);
+      assert.ok(Math.abs(a + (b - a) * mix - Math.max(names[0][0], Math.min(360, n))) < 1e-6);
+    }
+    for (const [, src] of frames) {
+      assert.ok(page.includes(src));
+      assert.equal(Buffer.from(src.split(',')[1], 'base64').toString('ascii', 8, 12), 'WEBP');
+    }
+  }
+});

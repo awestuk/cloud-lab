@@ -1,5 +1,7 @@
 # Cloud Lab
 
+[Open Cloud Lab](https://awestuk.github.io/cloud-lab/) · [Updraft](https://awestuk.github.io/updraft/) · [Skew-T Explorer](https://awestuk.github.io/skew-t-explorer/)
+
 Build a cloud over a river valley. Turn seven weather dials, raise a mountain range and watch air cool as it climbs. The field guide includes ten experiments, UK spotting notes and an explanation of what just changed.
 
 **[Download the standalone simulator](https://raw.githubusercontent.com/awestuk/cloud-lab/main/index.html)** by saving the link as `index.html`, then open it in a current desktop or mobile browser. All scripts, illustrations, fonts and 3D volumes are embedded. The simulator works offline. Only the optional reading links need an internet connection.
@@ -35,8 +37,10 @@ npm test
 
 This rebuilds `index.html` from the files in `src/` and `assets/`, then runs the model checks. Use `npm run build` to rebuild on its own.
 
-The 3D viewer ray marches compressed density fields in WebGL 2. It also includes a smaller software renderer. Both use the browser’s DecompressionStream API. The valley uses pre-rendered cloud sprites to keep the dials responsive.
+The 3D viewer ray marches compressed density fields in WebGL 2. It also includes a smaller software renderer. Both use the browser’s DecompressionStream API. The valley uses 72 pre-rendered stages of convective growth from Updraft and 11 new cloud decks. Changes in depth build new turrets and only a mature thunderstorm develops an anvil. The separate lens, cap and wave shapes retain their specialised volume renders.
 
-The generated assets are checked in. To change the procedural cloud shapes, edit the C++ sources in `scripts/`, then run `npm run render` followed by `npm test`. Regeneration requires a C++17 compiler and a Unix-like shell. Set `CXX` to choose a compiler. The high-resolution cloud sprites can take several minutes to render.
+The generated assets are checked in. To change the 3D viewer and specialised cloud shapes, edit the C++ sources in `scripts/`, then run `npm run render` followed by `npm test`. Regeneration requires a C++17 compiler and a Unix-like shell. Set `CXX` to choose a compiler. The high-resolution cloud sprites can take several minutes to render.
 
 The bundled Inter font is distributed under the [SIL Open Font License](assets/inter/LICENSE).
+
+The offline page blends neighbouring renders made from three-dimensional density fields with internal shadows. To rebuild those images after changing `scripts/volume.cpp`, install a C++17 compiler and libwebp, then run `node scripts/render-sky.cjs` and `npm test`. You can pass include and library search paths to the render script with `-I` and `-L`.

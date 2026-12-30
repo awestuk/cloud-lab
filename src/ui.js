@@ -362,6 +362,12 @@ function updateNotes() {
 function refresh(k, d) {
   last = w;
   w = weather(s);
+  const target = growthTarget(w);
+  if (!last || !target || !running || reducedSky.matches) growth = target;
+  else if (w.id !== last.id) {
+    // Keep a rain-bearing cloud above the shaft during the transition.
+    growth = target > 246 ? clamp(growth, 210, Math.min(target, 324)) : clamp(growth, 12, target);
+  }
   if (!last || last.id !== w.id) {
     drift = 0.105;
     if (w.id !== 'clear' && !(s.front && w.id === 'layer')) {
@@ -633,7 +639,7 @@ window.addEventListener('resize', () => {
 fit();
 refresh();
 playing(true);
-Promise.all(clouds.map((im) => im.decode())).then(() => {
+Promise.all([skyVolumes.ready, ...clouds.map((im) => im.decode())]).then(() => {
   paint();
   requestAnimationFrame(frame);
 });

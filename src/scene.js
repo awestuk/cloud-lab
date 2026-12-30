@@ -1,6 +1,9 @@
 const canvas = $('sky'),
   ctx = canvas.getContext('2d'),
-  clouds = assets.map((src) => Object.assign(new Image(), { src }));
+  clouds = [];
+for (const [n, src] of Object.entries(assets)) clouds[n] = Object.assign(new Image(), { src });
+let growth = 0;
+const reducedSky = matchMedia('(prefers-reduced-motion: reduce)');
 let W,
   H,
   scale,
@@ -32,23 +35,27 @@ function colourClouds() {
     v.height = im.height;
     let k = v.getContext('2d');
     k.drawImage(im, 0, 0);
-    let frame = k.getImageData(0, 0, v.width, v.height),
-      data = frame.data;
-    for (let j = 0; j < data.length; j += 4) {
-      if (!data[j + 3]) continue;
-      let x = ((j / 4) % v.width) / v.width,
-        y = Math.floor(j / 4 / v.width) / v.height;
-      let f = clamp((data[j] - 119) / 134),
-        l = clamp(0.71 * f + 0.4 * (1 - x) + 0.39 * Math.pow(y, 4) - 0.12);
-      let hot = clamp((l - 0.54) * 2.4),
-        haze = clamp((0.97 - data[j + 3] / 255) * 2);
-      data[j] = 59 + 170 * l + 68 * hot + 80 * haze;
-      data[j + 1] = 50 + 60 * l + 73 * hot + 35 * haze;
-      data[j + 2] = 91 + 54 * l - 20 * hot - 21 * haze;
-    }
-    k.putImageData(frame, 0, 0);
+    tintSunset(v);
     return v;
   });
+}
+function tintSunset(v) {
+  const k = v.getContext('2d');
+  let frame = k.getImageData(0, 0, v.width, v.height),
+    data = frame.data;
+  for (let j = 0; j < data.length; j += 4) {
+    if (!data[j + 3]) continue;
+    let x = ((j / 4) % v.width) / v.width,
+      y = Math.floor(j / 4 / v.width) / v.height;
+    let f = clamp((data[j] - 119) / 134),
+      l = clamp(0.71 * f + 0.4 * (1 - x) + 0.39 * Math.pow(y, 4) - 0.12);
+    let hot = clamp((l - 0.54) * 2.4),
+      haze = clamp((0.97 - data[j + 3] / 255) * 2);
+    data[j] = 59 + 170 * l + 68 * hot + 80 * haze;
+    data[j + 1] = 50 + 60 * l + 73 * hot + 35 * haze;
+    data[j + 2] = 91 + 54 * l - 20 * hot - 21 * haze;
+  }
+  k.putImageData(frame, 0, 0);
 }
 function preview(key) {
   if (thumbs[key]) return thumbs[key];
@@ -85,7 +92,13 @@ function paint(c = ctx, thumb = false) {
   let ybase = H * (0.715 - 0.142 * Math.sqrt(w.base / 1000)),
     mid = W * (mobile ? 0.53 : 0.606),
     unit = Math.min(W * (mobile ? 0.88 : 0.62), H * 1.41);
-  let depth = clamp(w.depth / 2000);
+  const tint = dusk ? tintSunset : null;
+  const age = thumb || reducedSky.matches ? growthTarget(w) : growth;
+  const skyScale = Math.min(H * 0.00242, W * 0.00125, (ybase - Math.min(64, H * 0.165)) / 360);
+  const rainWidth = Math.min(W * 0.14, skyScale * 206);
+  function cell(slot, x, y, stage, size, opacity = 1, shear = 0) {
+    skyVolumes.cell(c, slot, x, y, stage, size, opacity, shear, tint);
+  }
   let sky = grad(
     c,
     0,
@@ -146,13 +159,13 @@ function paint(c = ctx, thumb = false) {
         x = (rem(j * 0.417 + miles * 0.00013, 1.3) - 0.15) * W,
         z = 0.077 + 0.12 * (1 + Math.sin(k)) * 0.5;
       if (Math.abs(x / W - 0.55) > 0.18)
-        puff(
-          j % 2,
+        cell(
+          'far' + j,
           x,
           H * (0.7 - 0.024 * Math.sin(k) - 0.026 * Math.sqrt(w.base / 1000)),
-          z * W,
-          H * (0.067 + 0.032 * Math.cos(k)),
-          0.67,
+          72 + 24 * (j % 3),
+          Math.min((z * W) / 510, H * 0.00083),
+          0.69,
         );
     }
   }
@@ -184,45 +197,34 @@ function paint(c = ctx, thumb = false) {
     gauge = w.rate * clamp(hit * 1.65) * (0.91 + 0.09 * Math.cos(2 * t));
   } else gauge = w.rate;
   if (id === 'cu') {
-    let x = mid + W * 0.032 * Math.sin(miles * 0.007),
-      a = clamp(0.38 + depth * 2),
-      size = unit * (0.52 + 0.54 * depth);
+    const x = mid + W * 0.032 * Math.sin(miles * 0.007);
     focusX = x;
-    puff(
-      1,
-      W * (0.075 + 0.064 * Math.sin(0.009 * miles)),
-      ybase - H * 0.055,
-      unit * 0.73,
-      H * (mobile ? 0.14 : 0.252),
-      a * 0.94,
+    const size = Math.min(H * 0.0027, W * 0.00122, ybase / 255);
+    cell(
+      'left',
+      W * (0.055 + 0.064 * Math.sin(0.009 * miles)),
+      ybase - H * 0.045,
+      age * 0.78,
+      size * 0.78,
+      0.95,
     );
-    puff(
-      0,
+    cell(
+      'right',
       W * (1.014 + 0.06 * Math.sin(miles * 0.015)),
       ybase + H * 0.02,
-      unit * 0.64,
-      H * (mobile ? 0.17 : 0.282),
-      a * 0.94,
+      age * 0.86,
+      size * 0.71,
+      0.95,
     );
-    puff(
-      1,
+    cell(
+      'young',
       W * (0.275 + 0.053 * Math.sin(0.015 * miles)),
       ybase + H * 0.023,
-      unit * 0.32,
-      H * 0.117,
-      a * 0.77,
+      age * 0.49,
+      size * 0.46,
+      0.81,
     );
-    puff(1, x + size * 0.21, ybase + H * 0.004, size * 0.76, H * (0.116 + 0.082 * depth), a);
-    puff(
-      0,
-      x - size * 0.036,
-      ybase,
-      size,
-      Math.min(ybase * 1.03, H * ((mobile ? 0.21 : 0.28) + 0.448 * depth + 0.009 * Math.sin(t * 0.68))),
-      a,
-      1,
-      s.shear * 0.0024,
-    );
+    cell('middle', x, ybase, age, size, 1, s.shear * 0.0024);
   } else if (w.local || id === 'virga') {
     for (let x of [center - cycle, center, center + cycle]) {
       if (x < -0.45 * W || x > 1.45 * W) continue;
@@ -232,7 +234,7 @@ function paint(c = ctx, thumb = false) {
         for (let j = 0; j < 590; j++) {
           let p = (random() - 0.5) * 2,
             r = H * (0.18 + 0.049 * Math.sin(10 * p + t * 0.35) + 0.05 * random()) * (1 - p * p * 0.74);
-          let lx = x + p * 0.122 * W,
+          let lx = x + p * rainWidth,
             d = (W * (0.01 + s.wind * 0.0018) * r) / (H * 0.19);
           let g = grad(
             c,
@@ -248,30 +250,10 @@ function paint(c = ctx, thumb = false) {
           c.bezierCurveTo(lx + d * 0.05, y + r * 0.34, lx + d * 0.35, y + r * 0.77, lx + d, y + r);
           c.stroke();
         }
-      } else
-        for (let j = 0; j < 60; j++) {
-          let p = (j - 30) / 30,
-            r = H * (id === 'virga' ? 0.11 + 0.2 * Math.abs(Math.cos(j * 1.45)) : 0.94) - p * p * H * 0.11;
-          let g = grad(c, x, y, y + r, ['#334a6460', '#5166792c', '#64738600']);
-          let lx = x + p * 0.138 * W;
-          poly(
-            c,
-            [lx - W * 0.012, y - 14, lx + W * 0.012, y - 14, lx + W * 0.045, y + r, lx + W * 0.032, y + r],
-            g,
-          );
-        }
-      puff(
-        id === 'storm' ? 3 : 2,
-        x,
-        y,
-        Math.min(W * 1.05, H * (id === 'storm' ? 1.45 : 1.05)),
-        y * (id === 'storm' ? 1.09 : 0.99),
-        1,
-        id === 'storm' ? 0.75 : 0.94,
-        s.shear * 0.0028,
-      );
-      puff(1, x + cycle * 0.48, y + 5, W * 0.38, H * 0.175, 0.89);
-      if (id === 'storm' && rem(t, 6.5) < 0.17 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      }
+      cell('middle', x, y, age, skyScale, 1, s.shear * 0.0028);
+      cell('young', x + cycle * 0.48, y + 5, 132, skyScale * 0.52, 0.9);
+      if (id === 'storm' && age >= 324 && rem(t, 6.5) < 0.17 && !reducedSky.matches) {
         c.save();
         c.shadowColor = 'white';
         c.shadowBlur = 18;
@@ -294,20 +276,8 @@ function paint(c = ctx, thumb = false) {
       dusk ? ['#343150', '#67506b', '#94677200'] : ['#516781', dark ? '#627386' : '#93aabd', '#b4c0c800'],
     );
     c.fillRect(0, 0, W, y);
-    for (let j = 0; j < 6; j++)
-      puff(
-        5,
-        W * (rem(j * 0.37 + miles * 0.00024, 2) - 0.5),
-        y * 0.53 + H * 0.1 * Math.sin(j),
-        W * 1.4,
-        H * 0.64,
-        0.28,
-        0.89,
-      );
-    for (let j = 0; j < 9; j++) {
-      let x = W * (rem(j * 0.448 + miles * 0.00055, 1.8) - 0.4);
-      puff(5, x, y + H * 0.035 * Math.sin(j * 13), W * 0.83, H * 0.44, 0.91, dark ? 0.63 : 0.85);
-    }
+    skyVolumes.bank(c, 'veil', W, y * 0.7, y * 0.89, miles * 0.00035, 0.6, tint);
+    skyVolumes.bank(c, 'sheet', W, y, y * (dark ? 1.1 : 0.44), miles * 0.00079, dark ? 0.97 : 0.85, tint);
   } else if (id === 'cap' || id === 'lens') {
     let y = H * (0.748 - (s.ridge * 0.089) / 680);
     if (id === 'cap') puff(6, W * (w.waves ? 0.437 : 0.609), y + H * 0.026, unit * 0.78, H * 0.165, 0.97);
@@ -361,12 +331,19 @@ function paint(c = ctx, thumb = false) {
     c.fillStyle = dark ? '#1b2c4459' : '#33527724';
     c.fillRect(0, 0, W, H);
     if (w.local) {
-      let g = c.createLinearGradient(center - 0.23 * W, 0, center + 0.23 * W, 0);
-      g.addColorStop(0, '#69829600');
-      g.addColorStop(0.56, '#7d96ada6');
-      g.addColorStop(1, '#69829600');
-      c.fillStyle = g;
-      c.fillRect(center - 0.23 * W, ybase, W * 0.46, H - ybase);
+      // Draw the entire rain shaft in front of the hills, tapering both
+      // edges. Wind carries its foot downwind from the cloudy base.
+      c.save();
+      c.translate(center, ybase);
+      c.transform(1, 0, (s.wind * 0.002 * W) / H, 1, 0, 0);
+      const span = rainWidth * 1.38;
+      const curtain = c.createLinearGradient(-span, 0, span, 0);
+      ['#24335300', '#293d5d4e', '#253654a6', '#445c75a1', '#233856a1', '#31436052', '#263b5800'].forEach(
+        (col, i) => curtain.addColorStop(i / 6, col),
+      );
+      c.fillStyle = curtain;
+      c.fillRect(-span, -2, 2 * span, H - ybase);
+      c.restore();
     }
     seed = 14;
     c.lineCap = 'round';
@@ -374,10 +351,10 @@ function paint(c = ctx, thumb = false) {
     c.lineWidth = (w.snow ? 2.6 : 1.05) * (thumb ? 0.45 : 1);
     c.beginPath();
     for (let j = 0; j < (w.local ? 640 : id === 'virga' ? 310 : id === 'layer' ? 570 : 1600); j++) {
-      let y = id === 'steady' ? H * 0.35 : ybase - 5;
+      let y = id === 'steady' ? H * 0.48 : ybase - 3;
       let u = rem(random() + t * (w.snow ? 0.24 : 1.42) * (0.6 + random()), 1),
         p = random() - 0.5;
-      let x = (layer ? W * 0.5 : center) + p * W * (layer ? 1.4 : 0.273) + s.wind * 0.002 * W * u;
+      let x = (layer ? W * 0.5 : center) + p * (layer ? W * 1.4 : 2 * rainWidth) + s.wind * 0.002 * W * u;
       let yy = y + u * H * (id === 'virga' ? 0.24 * (1 - p * p * 3) : 1);
       if (w.snow) x += Math.sin(u * 6 + j) * 7;
       c.moveTo(x, yy);
@@ -388,8 +365,7 @@ function paint(c = ctx, thumb = false) {
   if (id === 'fog') {
     c.fillStyle = grad(c, 0, 0.32 * H, H, ['#e4edf300', '#ebf2f5de', '#e5edf3f8', '#f5f2e9c0']);
     c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 7; i++)
-      puff(5, rem(i * 0.34 + miles * 0.0005, 1.7) * W - 0.4 * W, 0.91 * H, W * 0.8, 0.37 * H, 0.27);
+    skyVolumes.bank(c, 'fog', W, 0.94 * H, H * 0.2, miles * 0.00058, 0.42, tint);
   }
   if (!wet && id !== 'fog') {
     for (let i = 0; i < 6; i++) {
@@ -466,6 +442,11 @@ function frame(now) {
   stepAir(now);
   if (running && !$('modal').open && !document.hidden) {
     elapsed += dt;
+    const target = growthTarget(w);
+    // Slow the final spreading of a mature storm. The initial column has to
+    // grow past 324 before any new volume can spread outwards.
+    const maxChange = dt * (growth >= 324 && target > growth ? 25 : 154);
+    growth = reducedSky.matches ? target : growth + clamp(target - growth, -maxChange, maxChange);
     miles += dt * s.wind;
     drift += dt * (0.046 + s.wind * 0.0016);
     paint();
